@@ -1,0 +1,7 @@
+{
+  "name": "task-room",
+  "version": "0.2.0",
+  "description": "An isometric office pane where Claude's subagents work at desks, report to the boss, and roam the coffee, lounge and game corners",
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

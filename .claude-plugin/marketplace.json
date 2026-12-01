@@ -1,0 +1,5 @@
+{
+  "name": "task-room",
+  "owner": { "name": "jatskie" },
+  "plugins": [{ "name": "task-room", "source": "./" }]
+}
