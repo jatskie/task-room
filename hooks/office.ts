@@ -2,7 +2,7 @@
 // Staff member k owns desk k. An agent borrows a free staff member, who works at their desk;
 // when the job is done they walk over to report to the boss, then roam coffee -> lounge -> game corner.
 // Pure: sprites and the clock come in as arguments so a preview script can call it.
-import type { Report, Sprite } from '../types'
+import type { Boss, Report, Sprite } from '../types'
 
 type Img = { w: number; h: number; ax: number; ay: number; uri: string }
 type Sheet = Record<string, Img>
@@ -74,7 +74,26 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 const f1 = (n: number) => n.toFixed(1)
 
-export function officeSvg(agents: readonly Sprite[], workers: Workers, reports: readonly Report[], S: Sheet, nowMs: number): string {
+const base = (p: unknown) => String(p ?? '').split(/[\\/]/).pop() || 'a file'
+
+/** A short bubble line for one of Claude's own tool calls: "Editing billing.js", "Running tests", ... */
+export function doingLine(tool: string, input: Record<string, unknown>): string {
+  const s = (k: string) => (typeof input[k] === 'string' ? (input[k] as string) : '')
+  switch (tool) {
+    case 'Read': return `Reading ${base(input.file_path)}`
+    case 'Edit': case 'NotebookEdit': return `Editing ${base(input.file_path ?? input.notebook_path)}`
+    case 'Write': return `Writing ${base(input.file_path)}`
+    case 'Bash': case 'PowerShell': return s('description') || 'Running a command'
+    case 'Grep': case 'Glob': return `Searching ${s('pattern')}`
+    case 'WebSearch': case 'WebFetch': return 'Looking things up online'
+    case 'Agent': return `Briefing: ${s('description') || 'a new agent'}`
+    case 'Skill': return `Using ${s('skill') || 'a skill'}`
+    case 'AskUserQuestion': return '? Waiting for your answer'
+    default: return tool.startsWith('mcp__') ? `Using ${tool.split('__')[1] ?? 'a connector'}` : `Using ${tool}`
+  }
+}
+
+export function officeSvg(agents: readonly Sprite[], workers: Workers, reports: readonly Report[], boss: Boss, S: Sheet, nowMs: number): string {
   const items: { z: number; svg: string }[] = []
   const walkers: string[] = []
   const bubbles: string[] = []
@@ -234,13 +253,18 @@ export function officeSvg(agents: readonly Sprite[], workers: Workers, reports: 
     bubble(seat.x, seat.y - 64, text, tone)
   })
 
-  // The boss: Claude, at the corner desk, managing the staff.
-  const boss = workstation(...BOSS)
-  const busy = seated.size
-  add(boss.seat.y, `<g><animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;0 -1;0 0" dur="${busy ? 0.6 : 3}s" repeatCount="indefinite"/>${put('char_robot', boss.seat.x, boss.seat.y, CK)}</g>`)
+  // The boss: Claude, at the corner desk. Types at a lit screen while its own turn runs; else manages the staff.
+  const desk = workstation(...BOSS)
+  const managing = seated.size
+  const working = boss.busy || managing > 0
+  if (boss.busy) add(desk.desk.y + 2, `<ellipse cx="${f1(desk.mon.x + 4)}" cy="${f1(desk.mon.y - 14)}" rx="14" ry="10" fill="#7fd3ff" opacity="0.4"><animate attributeName="opacity" values="0.25;0.5;0.25" dur="1.6s" repeatCount="indefinite"/></ellipse>`)
+  add(desk.seat.y, `<g><animateTransform attributeName="transform" type="translate" additive="sum" values="0 0;0 -1.5;0 0" dur="${boss.busy ? 0.35 : working ? 0.6 : 3}s" repeatCount="indefinite"/>${put('char_robot', desk.seat.x, desk.seat.y, CK)}</g>`)
   const latest = [...reports].sort((a, b) => b.at - a.at)[0]
-  bubble(boss.seat.x, boss.seat.y - 64,
-    latest ? `✔ ${latest.text}` : busy ? `Managing ${busy} agent${busy > 1 ? 's' : ''}` : '☕ All quiet', 'boss')
+  bubble(desk.seat.x, desk.seat.y - 64,
+    latest ? `✔ ${latest.text}`
+    : boss.busy ? boss.doing || 'Working…'
+    : managing ? `Managing ${managing} agent${managing > 1 ? 's' : ''}`
+    : '☕ All quiet', 'boss')
 
   // Free staff: reporting ones walk desk -> aisle -> boss; the rest roam the ring, phased by the clock.
   const reporting = new Map(reports.map(r => [r.k, r]))

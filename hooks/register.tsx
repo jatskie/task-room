@@ -1,12 +1,13 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
 import type { Room, Sprite } from '../types'
-import { assign, officeSvg, reportsAfter } from './office'
+import { assign, doingLine, officeSvg, reportsAfter } from './office'
 import { SPRITES } from './sprites'
 
 const PANE = 'task-room'
-const room = atom({ plugin: 'task-room', key: 'room' } as const, { agents: [], workers: [null, null, null], reports: [] }, { shape: 'room-4' })
+const room = atom({ plugin: 'task-room', key: 'room' } as const,
+  { agents: [], workers: [null, null, null], reports: [], boss: { busy: false, doing: '' } }, { shape: 'room-5' })
 
 // Terminal fallback: zone order = left-to-right in the room.
 const ZONES = [
@@ -16,6 +17,10 @@ const ZONES = [
   { name: 'Done', color: 'green', has: ['completed'] },
   { name: 'Failed', color: 'red', has: ['failed', 'killed'] },
 ] as const
+
+function setBoss($: EngineInterface, busy: boolean, doing: string) {
+  return update($, room, (old: Room) => (old.boss.busy === busy && old.boss.doing === doing ? old : { ...old, boss: { busy, doing } }))
+}
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -33,11 +38,28 @@ export const register: Register = on => {
       }))
       await update($, room, (old: Room) => {
         const workers = assign(old.workers, agents)
-        const fresh = { agents, workers, reports: reportsAfter(old.workers, workers, old.reports, agents, Date.now()) }
+        const fresh = { ...old, agents, workers, reports: reportsAfter(old.workers, workers, old.reports, agents, Date.now()) }
         return JSON.stringify(old) === JSON.stringify(fresh) ? old : fresh
       })
     })
 
+    return next(e)
+  })
+
+  // The boss is Claude's own main loop: busy from turn start to turn end, its bubble naming the current tool.
+  // Subagents' turns and tools (e.agentId set) are left to their staff member's bubble.
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined) void setBoss($, true, 'Thinking…')
+    return next(e)
+  })
+
+  on('tool.call', async ($, e, next) => {
+    if (e.agentId === undefined) void setBoss($, true, doingLine(e.tool, e as unknown as Record<string, unknown>))
+    return next(e)
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) void setBoss($, false, '')
     return next(e)
   })
 
@@ -47,7 +69,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { agents, workers, reports } = await read($, room)
+    const { agents, workers, reports, boss } = await read($, room)
     const number = new Map(agents.map((a, i) => [a.id, i + 1]))
 
     if (e.surface !== 'terminal') {
@@ -56,7 +78,7 @@ export const register: Register = on => {
       return (
         <Box flexDirection="column">
           <Svg
-            source={officeSvg(agents, workers, reports, SPRITES, Date.now())}
+            source={officeSvg(agents, workers, reports, boss, SPRITES, Date.now())}
             alt={`Task room: ${agents.length} agents, ${busy} working. ` + agents.map(a => `${a.description} is ${a.status}`).join('; ')}
           />
           {agents.length === 0 && <Text dimColor>Staff are on break. Spawn an agent to put one to work.</Text>}

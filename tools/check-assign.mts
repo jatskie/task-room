@@ -23,3 +23,12 @@ assert.deepStrictEqual(r.map(x => [x.k, x.id, x.at]), [[0, 'a', 1000]])
 assert.strictEqual(reportsAfter(after, after, r, done, 1000 + REPORT_MS).length, 0) // expired
 assert.strictEqual(reportsAfter(after, ['c', 'b', null], r, [...done, A('c', 'running')], 2000).length, 0) // re-hired
 console.log('reports ok')
+
+// doingLine(): the boss's bubble for Claude's own tool calls.
+import { doingLine } from '../hooks/office.ts'
+assert.strictEqual(doingLine('Edit', { file_path: String.raw`C:\repo\src\billing.js` }), 'Editing billing.js')
+assert.strictEqual(doingLine('Read', { file_path: '/home/u/app/server.js' }), 'Reading server.js')
+assert.strictEqual(doingLine('Bash', { command: 'npm test', description: 'Run unit tests' }), 'Run unit tests')
+assert.strictEqual(doingLine('Bash', { command: 'ls' }), 'Running a command')
+assert.strictEqual(doingLine('mcp__claude_ai_Figma__get_screenshot', {}), 'Using claude_ai_Figma')
+console.log('doing ok')

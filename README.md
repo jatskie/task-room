@@ -3,7 +3,7 @@
 A Claude Code mod that shows Claude's subagents as a little isometric office, in a pane beside the chat.
 
 - Each agent borrows a staff member, who sits at their own desk with a speech bubble showing the agent's latest progress line. Pending agents show `…`, agents waiting on you show `?`, failed ones keep a red screen.
-- Claude is the boss (the robot at the corner desk). When an agent finishes, its staff member walks over to report, and the boss's bubble shows `✔ <task>`.
+- Claude is the boss (the robot at the corner desk). While Claude works on its own, the robot types at a lit screen and its bubble names the current step (`Reading billing.js`, `Run unit tests`, `Searching runDailyBilling`). When an agent finishes, its staff member walks over to report, and the boss's bubble shows `✔ <task>`.
 - Free staff roam between the coffee corner, the lounge and the game corner. If everyone is busy, a new staff member is hired (up to 8).
 - Sunlight comes in through the left windows.
 - In a terminal, the pane shows a simpler text version of the room.
@@ -14,7 +14,7 @@ Open it with `/task-room` (it also opens when a session starts).
 
 At the prompt of a Claude Code terminal session:
 
-```
+```text
 /plugin install task-room --marketplace jatskie/task-room
 ```
 
@@ -22,7 +22,7 @@ Answer `y` to add the marketplace, then pick a scope (user scope loads it in eve
 
 From a shell:
 
-```
+```bash
 claude plugin install task-room --marketplace jatskie/task-room
 ```
 
