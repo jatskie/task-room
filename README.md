@@ -2,6 +2,10 @@
 
 A Claude Code mod that shows Claude's subagents as a little isometric office, in a pane beside the chat.
 
+![The task room as an office: rows of desks, sunlit windows, a lounge and game corner, and the robot boss saying "All quiet"](docs/office.png)
+![The task room as a library: book-lined walls, reading desks, a lectern and the robot boss saying "All quiet"](docs/library.png)
+![The task board: kanban columns Queued, Working, Waiting, Done and Failed, empty](docs/kanban.png)
+
 - Each agent borrows a staff member, who sits at their own desk with a speech bubble showing the agent's latest progress line. Pending agents show `…`, agents waiting on you show `?`, failed ones keep a red screen.
 - Claude is the boss (the robot at the corner desk). While Claude works on its own, the robot types at a lit screen and its bubble names the current step (`Reading billing.js`, `Run unit tests`, `Searching runDailyBilling`). When an agent finishes, its staff member walks over to report, and the boss's bubble shows `✔ <task>`.
 - Free staff roam between the coffee corner, the lounge and the game corner. If everyone is busy, a new staff member is hired (up to 8).
