@@ -1,11 +1,12 @@
 // Decode an 8-bit PNG (palette or RGBA) and return {w,h,a(x,y)} alpha accessor.
 const fs = require('fs'), zlib = require('zlib')
 function decode(file) {
-  const b = fs.readFileSync(file); let p = 8, w, h, ct, idat = [], trns = null
+  const b = fs.readFileSync(file); let p = 8, w, h, ct, idat = [], trns = null, plte = null
   while (p < b.length) {
     const len = b.readUInt32BE(p), type = b.toString('ascii', p + 4, p + 8), d = b.subarray(p + 8, p + 8 + len)
     if (type === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); ct = d[9]; if (d[8] !== 8) throw file + ' bitdepth ' + d[8] }
     if (type === 'tRNS') trns = d
+    if (type === 'PLTE') plte = d
     if (type === 'IDAT') idat.push(d)
     p += 12 + len
   }
@@ -22,7 +23,7 @@ function decode(file) {
     }
   }
   const alpha = (x, y) => ct === 6 ? out[(y * w + x) * 4 + 3] : ct === 4 ? out[(y * w + x) * 2 + 1] : ct === 3 ? (trns && out[y * w + x] < trns.length ? trns[out[y * w + x]] : 255) : 255
-  return { w, h, alpha }
+  return { w, h, alpha, ct, px: out, plte, trns } // px = unfiltered pixel bytes (palette indices when ct 3)
 }
 module.exports = decode
 if (require.main === module) for (const f of process.argv.slice(2)) {

@@ -15,8 +15,11 @@ export type Boss = { busy: boolean; doing: string }
 /** workers[k] = id of the agent staff member k is working for (at desk k), or null when free. */
 export type Room = { agents: Sprite[]; workers: (string | null)[]; reports: Report[]; boss: Boss }
 
+/** Which drawing the pane shows. */
+export type View = 'office' | 'library' | 'kanban'
+
 declare module 'claude-code' {
   interface PluginState {
-    'task-room': { room: Shaped<Room> }
+    'task-room': { room: Shaped<Room>; view: Shaped<View> }
   }
 }

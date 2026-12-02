@@ -8,7 +8,12 @@ A Claude Code mod that shows Claude's subagents as a little isometric office, in
 - Sunlight comes in through the left windows.
 - In a terminal, the pane shows a simpler text version of the room.
 
-Open it with `/task-room` (it also opens when a session starts).
+Commands:
+
+- `/task-room` opens the isometric office.
+- `/task-room-library` opens the same room as a candle-lit isometric library: reading desks, book-lined walls, a lectern, a reading table and a sword display case.
+- `/task-room-kanban` opens the kanban board instead (Queued / Working / Waiting / Done / Failed columns; also what a terminal shows for the office).
+- `/task-room-auto office|library|kanban|off` picks which view opens when a session starts (default `office`). With no argument it shows the current setting. Saved across sessions.
 
 ## Install
 
@@ -31,10 +36,11 @@ In the desktop app, where `/plugin` does not run: click + next to the prompt box
 ## How it works
 
 - `hooks/register.tsx` polls the session's agent list every second, keeps who-sits-where in session state, and draws the pane.
-- `hooks/office.ts` draws the room as one SVG (isometric math, depth sorting, SVG animation for walking and bobbing). It is a pure function, so it can be run outside Claude Code.
-- `hooks/sprites.ts` holds the images, embedded as data URIs. Regenerate it after changing `assets/` with `node tools/gen-sprites.cjs`.
+- `hooks/office.ts` draws the room as one SVG (isometric math, depth sorting, SVG animation for walking and bobbing) from a scene: the office is defined there, the library in `hooks/library.ts`. Both use the same tile grid, so desks and walking routes match. It is a pure function, so it can be run outside Claude Code.
+- `hooks/sprites.ts` holds the images, embedded as data URIs. Regenerate it after changing `assets/` or `assets/library/` with `node tools/gen-sprites.cjs`.
+- Library sprites are kept at half size (`node tools/shrink-library.cjs <pack>/Isometric/<name>.png ...`), because the pane refuses an SVG over 131072 characters. `node tools/check-size.mts` checks both rooms stay under it with every desk busy.
 - `node tools/check-assign.mts` checks the staff assignment and report logic.
 
 ## Credits
 
-Furniture and characters: [Kenney](https://kenney.nl) Furniture Kit and Mini Characters, CC0 1.0 (see `assets/LICENSE-*.txt`). Code: MIT (see `LICENSE`).
+Furniture and characters: [Kenney](https://kenney.nl) Furniture Kit, Isometric Miniature Library and Mini Characters, CC0 1.0 (see `assets/LICENSE-*.txt`). Code: MIT (see `LICENSE`).
