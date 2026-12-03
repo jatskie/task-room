@@ -10,6 +10,7 @@ A Claude Code mod that shows Claude's subagents as a little isometric office, in
 - Claude is the boss (the robot at the corner desk). While Claude works on its own, the robot types at a lit screen and its bubble names the current step (`Reading billing.js`, `Run unit tests`, `Searching runDailyBilling`). When an agent finishes, its staff member walks over to report, and the boss's bubble shows `✔ <task>`.
 - Free staff roam between the coffee corner, the lounge and the game corner. If everyone is busy, a new staff member is hired (up to 8).
 - Sunlight comes in through the left windows.
+- Under the room (and the board), mission control lists Claude's plan (its todo list, ticked off as steps finish), each agent's status, token count and full progress line, and the session's usage: context fill, the 5-hour and weekly limits with time to reset, and an estimated cost.
 - In a terminal, the pane shows a simpler text version of the room.
 
 Commands:
@@ -44,6 +45,7 @@ In the desktop app, where `/plugin` does not run: click + next to the prompt box
 - `hooks/sprites.ts` holds the images, embedded as data URIs. Regenerate it after changing `assets/` or `assets/library/` with `node tools/gen-sprites.cjs`.
 - Library sprites are kept at half size (`node tools/shrink-library.cjs <pack>/Isometric/<name>.png ...`), because the pane refuses an SVG over 131072 characters. `node tools/check-size.mts` checks both rooms stay under it with every desk busy.
 - `node tools/check-assign.mts` checks the staff assignment and report logic.
+- `hooks/mission.ts` follows the plan and formats the usage lines; `node tools/check-mission.mts` checks it.
 
 ## Credits
 
